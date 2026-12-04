@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ReadRadar — Book Shelf &amp; Catalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Inter+Tight:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #EDEBE6;
+  --sheet: #F4F2ED;
+  --ink: #141414;
+  --muted: #6D6A63;
+  --cobalt: #1F3FB0;
+  --rule: rgba(20, 20, 20, .9);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --H: min(46vh, 31vw);
+  --sans: "Inter Tight", "Noto Sans JP", system-ui, sans-serif;
+  --serif: "Newsreader", Georgia, serif;
+  --ws: 50px;
+  --d: 160px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (pointer: fine) {
+  html, body, a, button, .tape, .play-ring {
+    cursor: none !important;
+  }
+  .catalog-open, .catalog-open a, .catalog-open button, .catalog-open input, .catalog-open select {
+    cursor: auto !important;
+  }
+  .catalog-open a, .catalog-open button, .catalog-open select {
+    cursor: pointer !important;
+  }
+  .catalog-open input {
+    cursor: text !important;
+  }
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: none;
+}
+
+#h-probe {
+  position: fixed;
+  top: -9999px;
+  left: -9999px;
+  width: 1px;
+  height: var(--H);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* Paper grain overlay */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  opacity: .55;
+  background-size: 220px 220px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.45 0 0 0 0 0.42 0 0 0 0 0.38 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Label system */
+.lbl {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 10.5px;
+  line-height: 1;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 21px;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  white-space: nowrap;
+}
+
+/* 1. Top bar */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 84px;
+  padding: 0 32px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  z-index: 30;
+}
+
+.top-left {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo {
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: var(--cobalt);
+}
+
+.logo-sc {
+  font-family: "Noto Serif SC", serif;
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: .04em;
+}
+
+.logo-en {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: .34em;
+  padding-left: .34em;
+}
+
+.top-right {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.catalog-btn {
+  color: var(--cobalt);
+  border-color: var(--cobalt);
+  gap: 6px;
+  transition: background-color .35s var(--ease), color .35s var(--ease);
+}
+
+.catalog-btn:hover {
+  background: var(--cobalt);
+  color: #fff;
+}
+
+/* 2. Decade tabs */
+.tabs {
+  position: fixed;
+  left: 50%;
+  top: calc(50% - var(--H) / 2 - 86px);
+  transform: translateX(-50%);
+  display: flex;
+  z-index: 25;
+}
+
+.tab-ind {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 23px;
+  background: var(--cobalt);
+  z-index: 0;
+  transition: transform .6s var(--ease), width .6s var(--ease);
+  pointer-events: none;
+}
+
+.tab-btn {
+  position: relative;
+  z-index: 1;
+  height: 23px;
+  padding: 0 11px;
+  border: 1px solid var(--rule);
+  margin-left: -1px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  transition: color .45s var(--ease);
+}
+
+.tab-btn:first-of-type {
+  margin-left: 0;
+}
+
+.tab-btn.active {
+  color: #fff;
+}
+
+/* 3. Shelf (3D stage) */
+.shelf {
+  position: fixed;
+  left: 0;
+  width: 100%;
+  top: calc(50% - var(--H) / 2 - 40px);
+  height: calc(var(--H) + 80px);
+  perspective: 2200px;
+  perspective-origin: 50% 50%;
+  z-index: 10;
+  touch-action: pan-y;
+}
+
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.tape {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.face {
+  position: absolute;
+  height: var(--H);
+  top: calc(var(--H) / -2);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 2px;
+  background-repeat: no-repeat;
+  overflow: hidden;
+}
+
+.face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: var(--shade, 0);
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.sp {
+  width: var(--ws);
+  left: calc(var(--ws) / -2);
+  transform: translateZ(calc(var(--d) / 2));
+}
+
+.cv {
+  width: var(--d);
+  left: calc(var(--d) / -2);
+  transform: rotateY(90deg) translateZ(calc(var(--ws) / 2));
+  box-shadow: 0 30px 60px -28px rgba(20, 16, 10, .55);
+}
+
+/* 4. Play ring */
+.play-ring {
+  position: fixed;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--cobalt);
+  color: var(--cobalt);
+  background: rgba(237, 235, 230, .75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 25;
+  transform: translate(-50%, -50%) scale(1);
+  will-change: transform;
+}
+
+.play-ring svg {
+  width: 12px;
+  height: 12px;
+  margin-left: 2px;
+  fill: currentColor;
+}
+
+/* 5. Caption */
+.caption {
+  position: fixed;
+  left: 50%;
+  top: calc(50% + var(--H) / 2 + 30px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.cap-mask {
+  position: relative;
+  overflow: hidden;
+  width: min(92vw, 760px);
+  text-align: center;
+}
+
+.cap-mask > span {
+  display: block;
+  width: 100%;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.cap-mask > span:not(:first-child) {
+  position: absolute;
+  inset: 0;
+}
+
+.cap-title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 31px;
+  line-height: 1.12;
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+
+.cap-sub {
+  font-weight: 500;
+  color: var(--cobalt);
+}
+
+.cap-year {
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 1.1;
+  letter-spacing: .08em;
+  color: var(--ink);
+}
+
+/* 6. Arrows */
+.arrow-btn {
+  position: fixed;
+  top: calc(50% + var(--H) / 2 + 40px);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  z-index: 25;
+  transform: translateY(-50%);
+}
+
+.arrow-prev { left: 20px; }
+.arrow-next { right: 20px; }
+
+/* 7. Footer */
+.footer {
+  position: fixed;
+  left: 32px;
+  right: 32px;
+  bottom: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 20;
+}
+
+.footer-links {
+  display: flex;
+  gap: 8px;
+}
+
+/* 8. Custom cursor */
+.cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  z-index: 100;
+  pointer-events: none;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  transform: translate3d(-200px, -200px, 0);
+  will-change: transform;
+}
+
+@media (pointer: fine) {
+  .cursor { display: flex; }
+  .catalog-open .cursor { display: none; }
+}
+
+.cursor-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+  transition: transform .5s var(--ease), background-color .4s var(--ease), border-color .4s var(--ease);
+}
+
+.cursor-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform .4s var(--ease);
+}
+
+.cursor-lbl {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff;
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 10px;
+  line-height: 1.25;
+  letter-spacing: .1em;
+  text-align: center;
+  transform: scale(0);
+  transition: transform .45s var(--ease);
+}
+
+.cursor.spine .cursor-ring { transform: scale(.72); }
+.cursor.btn .cursor-ring { transform: scale(.55); }
+.cursor.btn .cursor-dot { transform: scale(0); }
+.cursor.open .cursor-ring {
+  transform: scale(1.75);
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+}
+.cursor.open .cursor-dot { transform: scale(0); }
+.cursor.open .cursor-lbl { transform: scale(1); }
+
+/* Detail Sheet */
+.detail {
+  position: fixed;
+  inset: 0;
+  background: var(--sheet);
+  z-index: 60;
+  visibility: hidden;
+  overflow: hidden;
+}
+
+.detail.is-open {
+  visibility: visible;
+}
+
+.detail-close {
+  position: absolute;
+  top: 31px;
+  left: 32px;
+  color: var(--ink);
+  z-index: 5;
+}
+
+.detail-band {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4vw;
+  height: 100%;
+  padding: 110px 6vw 56px 7vw;
+  align-items: center;
+}
+
+.detail-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  max-width: 520px;
+}
+
+.dmask { overflow: hidden; }
+.dline { display: block; will-change: transform; }
+.d-sub { color: var(--cobalt); }
+
+.d-title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(44px, 5.4vw, 84px);
+  line-height: 1;
+  letter-spacing: -.025em;
+  color: var(--ink);
+}
+
+.d-meta { color: var(--muted); }
+
+.d-syn {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.5;
+  max-width: 42ch;
+  color: var(--ink);
+}
+
+.d-credit {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.d-watch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--cobalt);
+  color: var(--cobalt);
+  margin-top: 10px;
+}
+
+.detail-right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.detail-poster {
+  height: min(100%, 78vh);
+  aspect-ratio: 474 / 900;
+  width: auto;
+  max-width: 100%;
+  display: block;
+}
+
+.d-recs ol { margin: 8px 0 0 18px; font-family: var(--serif); font-size: 15px; line-height: 1.5; }
+.detail { overflow-y: auto; }
+@media (min-width: 768px) {
+  .detail-grid { grid-template-rows: minmax(0, 1fr); padding-top: 90px; padding-bottom: 24px; }
+  .detail-left { gap: 11px; min-height: 0; max-height: 100%; justify-content: safe center; overflow-y: auto; }
+  .detail-right { min-height: 0; }
+  .d-title { font-size: clamp(36px, 4.4vw, 64px); }
+}
+
+/* Shown if the external artwork cannot be loaded */
+.art-fallback { background: var(--cobalt); }
+.art-fallback::before {
+  content: attr(data-title); position: absolute; inset: 0; padding: 10px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  color: #fff; font: 400 16px/1.2 var(--serif);
+}
+.sp.art-fallback::before { writing-mode: vertical-rl; padding: 2px; font-size: 13px; }
+.cat-cover.art-fallback { position: relative; }
+
+/* ---------- AMAZON-STYLE CATALOG OVERLAY ---------- */
+.catalog {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: var(--sheet);
+  visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.catalog.is-open {
+  visibility: visible;
+}
+
+.cat-header {
+  flex: 0 0 auto;
+  background: var(--paper);
+  border-bottom: 1px solid rgba(20, 20, 20, .18);
+  padding: 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cat-top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.cat-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-right: auto;
+}
+
+.cat-heading {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 24px;
+  color: var(--ink);
+  letter-spacing: -.01em;
+}
+
+.cat-search-box {
+  flex: 1 1 320px;
+  max-width: 520px;
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border: 1.5px solid var(--ink);
+  height: 38px;
+  padding: 0 10px;
+  gap: 8px;
+}
+
+.cat-search-box:focus-within {
+  border-color: var(--cobalt);
+  box-shadow: 0 0 0 2px rgba(31, 63, 176, .16);
+}
+
+.cat-search-input {
+  flex: 1;
+  border: 0;
+  outline: none;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--ink);
+  background: transparent;
+}
+
+.cat-clear-btn {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 2px 6px;
+  display: none;
+}
+
+.cat-clear-btn.show {
+  display: inline-block;
+}
+
+.cat-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cat-pill {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: transparent;
+}
+
+.cat-pill.active {
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+  color: #fff;
+}
+
+.cat-filters-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cat-select {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  background: #fff;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cat-count {
+  color: var(--muted);
+}
+
+.cat-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 26px 32px 56px;
+}
+
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 22px;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.cat-card {
+  background: #fff;
+  border: 1px solid rgba(20, 20, 20, .14);
+  display: flex;
+  flex-direction: column;
+  transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s var(--ease);
+}
+
+.cat-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--cobalt);
+  box-shadow: 0 14px 32px -18px rgba(20, 16, 10, .35);
+}
+
+.cat-thumb-wrap {
+  background: var(--paper);
+  padding: 18px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border-bottom: 1px solid rgba(20, 20, 20, .08);
+}
+
+.cat-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: var(--ink);
+  color: #fff;
+  padding: 3px 6px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .1em;
+}
+
+.cat-genre-tag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: var(--sheet);
+  color: var(--cobalt);
+  border: 1px solid var(--cobalt);
+  padding: 2px 6px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.cat-cover {
+  width: 118px;
+  height: 224px;
+  border-radius: 2px;
+  background-repeat: no-repeat;
+  box-shadow: 0 14px 26px -14px rgba(20, 16, 10, .55);
+}
+
+.cat-info {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.cat-card-title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.cat-card-sub {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  color: var(--cobalt);
+}
+
+.cat-rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.cat-stars {
+  color: #C77D1A;
+  letter-spacing: 1px;
+}
+
+.cat-meta-row {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.cat-syn {
+  font-family: var(--serif);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #36342F;
+  margin-top: 4px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 1;
+}
+
+.cat-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cat-act-primary {
+  height: 32px;
+  background: var(--cobalt);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cat-act-secondary {
+  height: 32px;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cat-empty {
+  max-width: 440px;
+  margin: 64px auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Responsive (<= 767px) */
+@media (max-width: 767px) {
+  :root {
+    --H: min(60vw, 40svh);
+  }
+
+  .topbar {
+    height: 64px;
+    padding: 0 16px;
+  }
+
+  .logo-sc { font-size: 17px; }
+  .logo-en { font-size: 7.5px; }
+  .lbl { font-size: 9px; }
+  .career-lbl { display: none; }
+
+  .tabs {
+    top: calc(50% - var(--H) / 2 - 70px);
+  }
+
+  .tab-btn {
+    padding: 0 7px;
+    font-size: 9px;
+  }
+
+  .cap-title { font-size: 24px; }
+  .arrow-prev { left: 6px; }
+  .arrow-next { right: 6px; }
+
+  .footer {
+    left: 16px;
+    right: 16px;
+    bottom: 18px;
+  }
+
+  .cursor { display: none !important; }
+
+  .detail {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .detail-close {
+    top: 21px;
+    left: 16px;
+  }
+
+  .detail-band {
+    height: 64px;
+  }
+
+  .detail-grid {
+    grid-template-columns: 1fr;
+    height: auto;
+    padding: 84px 22px 40px;
+    gap: 24px;
+  }
+
+  .detail-right {
+    order: -1;
+    height: auto;
+  }
+
+  .detail-poster {
+    height: 46svh;
+  }
+
+  .d-title { font-size: 42px; }
+  .d-syn { font-size: 16px; }
+
+  .cat-header { padding: 14px 16px; }
+  .cat-body { padding: 18px 16px 40px; }
+  .cat-grid { grid-template-columns: 1fr; }
+}
+
+/* book faces */
+.sp, .cv, .cat-cover { background-color: var(--c, #1F3FB0); }
+.face-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  text-align: center; color: #fff; font-family: var(--serif); overflow: hidden; }
+.sp .face-text { writing-mode: vertical-rl; font-size: 13px; padding: 8px 2px; white-space: nowrap; }
+.cv .face-text, .cat-cover .face-text { font-size: 17px; line-height: 1.2; padding: 12px; }
+.face-img { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.cat-cover { position: relative; overflow: hidden; }
+.logo-name { font: 400 25px/1 var(--serif); }
+.cap-title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.d-title { font-size: clamp(30px, 3.6vw, 52px) !important; line-height: 1.08; }
+@media (max-width: 767px) { .cap-mask { width: calc(100vw - 104px); } .cap-title { font-size: 20px !important; } }
+</style>
+</head>
+<body>
+
+<div id="h-probe" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- 1. Top bar -->
+<header class="topbar">
+  <div class="top-left">
+  </div>
+  <div class="logo">
+    <span class="logo-name">ReadRadar</span>
+    <span class="logo-en">BOOK SHELF</span>
+  </div>
+  <div class="top-right">
+    <span class="lbl career-lbl">MOST RATED ON BOOK-CROSSING</span>
+    <button type="button" class="box lbl catalog-btn" id="open-catalog" aria-label="Open book catalog and search">CATALOG</button>
+  </div>
+</header>
+
+<!-- 2. Decade tabs -->
+<nav class="tabs" id="tabs" aria-label="Decades">
+  <div class="tab-ind" id="tab-ind" aria-hidden="true"></div>
+</nav>
+
+<!-- 3. Shelf -->
+<section class="shelf" id="shelf" aria-label="Book shelf">
+  <div class="stage" id="stage"></div>
+</section>
+
+<!-- 4. Play ring -->
+<button type="button" class="play-ring" id="play-ring" aria-label="Open book">
+  <svg viewBox="0 0 12 12" aria-hidden="true"><polygon points="2,1 11,6 2,11"/></svg>
+</button>
+
+<!-- 5. Caption -->
+<div class="caption" aria-live="polite">
+  <div class="cap-mask" id="cap-title"></div>
+  <div class="cap-mask" id="cap-sub"></div>
+  <div class="cap-mask" id="cap-year"></div>
+</div>
+
+<!-- 6. Arrows -->
+<button type="button" class="arrow-btn arrow-prev" id="btn-prev" aria-label="Previous book">
+  <svg width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+    <path d="M5 1L1 5l4 4M1 5h16"/>
+  </svg>
+</button>
+<button type="button" class="arrow-btn arrow-next" id="btn-next" aria-label="Next book">
+  <svg width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+    <path d="M13 1l4 4-4 4M17 5H1"/>
+  </svg>
+</button>
+
+<!-- 7. Footer -->
+<footer class="footer">
+  <span class="lbl">&copy; READRADAR. ALL RIGHTS RESERVED.</span>
+</footer>
+
+<!-- 8. Custom cursor -->
+<div class="cursor" id="cursor" aria-hidden="true">
+  <div class="cursor-ring"></div>
+  <div class="cursor-dot"></div>
+  <div class="cursor-lbl"><span>OPEN</span></div>
+</div>
+
+<!-- Amazon-style Catalog Overlay -->
+<section class="catalog" id="catalog" role="dialog" aria-modal="true" aria-label="Complete book catalog" aria-hidden="true">
+  <div class="cat-header">
+    <div class="cat-top">
+      <div class="cat-title-wrap">
+        <h2 class="cat-heading">Archive Catalog</h2>
+        <span class="lbl" style="color:var(--cobalt);">12 BOOKS</span>
+      </div>
+      <div class="cat-search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+        </svg>
+        <input type="search" id="cat-search" class="cat-search-input" placeholder="Search title, author, publisher or year..." autocomplete="off">
+        <button type="button" id="cat-clear" class="cat-clear-btn">CLEAR</button>
+      </div>
+      <button type="button" class="box lbl" id="close-catalog">CLOSE</button>
+    </div>
+    <div class="cat-controls">
+      <div class="cat-pills" id="cat-pills"></div>
+      <div class="cat-filters-right">
+        <span class="lbl cat-count" id="cat-count">Showing 12 of 12</span>
+        <select id="cat-sort" class="cat-select" aria-label="Sort catalog">
+          <option value="year-asc">Sort: Year (Oldest)</option>
+          <option value="year-desc">Sort: Year (Newest)</option>
+          <option value="title-asc">Sort: Title (A–Z)</option>
+          <option value="rating-desc">Sort: Rating (Highest)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="cat-body" id="cat-body">
+    <div class="cat-grid" id="cat-grid"></div>
+  </div>
+</section>
+
+<!-- Detail Sheet -->
+<aside class="detail" id="detail" role="dialog" aria-modal="true" aria-hidden="true">
+  <button type="button" class="detail-close box lbl" id="detail-close">CLOSE</button>
+  <div class="detail-band">
+    <div class="logo">
+      <span class="logo-name">ReadRadar</span>
+      <span class="logo-en">BOOK SHELF</span>
+    </div>
+  </div>
+  <div class="detail-grid">
+    <div class="detail-left">
+      <div class="dmask"><span class="dline lbl d-sub" id="d-sub"></span></div>
+      <div class="dmask"><h1 class="dline d-title" id="d-title"></h1></div>
+      <div class="dmask"><span class="dline lbl d-meta" id="d-meta"></span></div>
+      <div class="dmask"><p class="dline d-syn" id="d-syn"></p></div>
+      <div class="dmask"><p class="dline d-credit" id="d-credit"></p></div>
+      <div class="dmask"><div class="dline d-recs" id="d-recs"></div></div>
+    </div>
+    <div class="detail-right">
+      <svg class="detail-poster" viewBox="0 0 474 900" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <clipPath id="posterClip">
+            <rect x="0" y="0" width="474" height="900" rx="2"/>
+          </clipPath>
+          <filter id="inkFilter" x="-30%" y="-30%" width="160%" height="160%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="3" seed="7" result="noise"/>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="120" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+          <mask id="inkMask" maskUnits="userSpaceOnUse" x="-200" y="-200" width="874" height="1300">
+            <rect x="-200" y="-200" width="874" height="1300" fill="black"/>
+            <g id="inkCircles" filter="url(#inkFilter)" fill="white"></g>
+          </mask>
+        </defs>
+        <g clip-path="url(#posterClip)" mask="url(#inkMask)">
+          <rect width="474" height="900" fill="#1F3FB0"/>
+          <text id="posterTitle" x="237" y="450" text-anchor="middle" fill="#fff" font-family="Georgia, serif" font-size="26"></text>
+          <image id="posterImg" x="0" y="0" width="474" height="900" preserveAspectRatio="xMidYMid slice"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+</aside>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- BOOKS (injected by app.py from the dataset) ---------- */
+  const BOOKS = /*READRADAR_DATA*/null || [];
+  if (!BOOKS.length) {
+    document.body.textContent = 'Run "streamlit run app.py" to load the books into this shelf.';
+    return;
+  }
+  const COLORS = ['#1F3FB0', '#7A2E2E', '#1E5B4F', '#4A3B6B', '#8A5A1C', '#2F4858'];
+  const colorOf = b => COLORS[BOOKS.findIndex(x => x.id === b.id) % COLORS.length];
+
+  // Wordmark data used by the tabs and the catalog pills
+  const decades = [...new Set(BOOKS.map(b => Math.floor(b.year / 10) * 10))].sort();
+  document.getElementById('tabs').insertAdjacentHTML('beforeend',
+    '<button type="button" class="tab-btn lbl" data-decade="all">All</button>' +
+    decades.map(d => `<button type="button" class="tab-btn lbl" data-decade="${d}">${d}s</button>`).join(''));
+  document.getElementById('cat-pills').innerHTML =
+    '<button type="button" class="cat-pill active" data-dec="all">ALL</button>' +
+    decades.map(d => `<button type="button" class="cat-pill" data-dec="${d}">${d}s</button>`).join('');
+  const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+  const N = BOOKS.length;
+  const TOTAL = N * 3;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const isRM = () => reducedMotion.matches;
+  const mod = (a, m) => ((a % m) + m) % m;
+  const smoothstep = x => {
+    const t = Math.max(0, Math.min(1, x));
+    return t * t * (3 - 2 * t);
+  };
+
+  /* ---------- DOM REFS ---------- */
+  const probe       = document.getElementById('h-probe');
+  const shelfEl     = document.getElementById('shelf');
+  const stageEl     = document.getElementById('stage');
+  const playRing    = document.getElementById('play-ring');
+  const capTitle    = document.getElementById('cap-title');
+  const capSub      = document.getElementById('cap-sub');
+  const capYear     = document.getElementById('cap-year');
+  const btnPrev     = document.getElementById('btn-prev');
+  const btnNext     = document.getElementById('btn-next');
+  const tabsEl      = document.getElementById('tabs');
+  const tabInd      = document.getElementById('tab-ind');
+  const tabBtns     = Array.from(tabsEl.querySelectorAll('.tab-btn'));
+  const cursorEl    = document.getElementById('cursor');
+  const detailEl    = document.getElementById('detail');
+  const detailClose = document.getElementById('detail-close');
+  const dSub        = document.getElementById('d-sub');
+  const dTitle      = document.getElementById('d-title');
+  const dMeta       = document.getElementById('d-meta');
+  const dSyn        = document.getElementById('d-syn');
+  const posterImg   = document.getElementById('posterImg');
+  const inkCirclesG = document.getElementById('inkCircles');
+
+  // Catalog DOM
+  const openCatBtn  = document.getElementById('open-catalog');
+  const closeCatBtn = document.getElementById('close-catalog');
+  const catalogEl   = document.getElementById('catalog');
+  const catSearch   = document.getElementById('cat-search');
+  const catClear    = document.getElementById('cat-clear');
+  const catPills    = Array.from(document.querySelectorAll('.cat-pill'));
+  const catSort     = document.getElementById('cat-sort');
+  const catCount    = document.getElementById('cat-count');
+  const catGrid     = document.getElementById('cat-grid');
+
+  /* ---------- INK CIRCLES ---------- */
+  const INK_SPEC = [
+    [150, 330, 0],
+    [340, 600, 120],
+    [250, 120, 220],
+    [90,  760, 300],
+    [400, 250, 360],
+    [260, 860, 420],
+    [230, 470, 180]
+  ];
+  const inkCircles = INK_SPEC.map(([cx, cy, delay]) => {
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', cx);
+    c.setAttribute('cy', cy);
+    c.setAttribute('r', '0');
+    inkCirclesG.appendChild(c);
+    return { el: c, delay };
+  });
+
+  /* ---------- COVERS ---------- */
+  // Title underneath; images on top. A missing image simply leaves the title visible.
+  function paint(el, book, withImage) {
+    el.style.setProperty('--c', colorOf(book));
+    const text = document.createElement('span');
+    text.className = 'face-text';
+    text.textContent = book.title.length > 44 ? book.title.slice(0, 42) + '…' : book.title;
+    el.appendChild(text);
+    if (withImage && book.cover.length) {
+      const img = document.createElement('span');
+      img.className = 'face-img';
+      img.style.backgroundImage = book.cover.map(u => `url("${encodeURI(u)}")`).join(',');
+      el.appendChild(img);
+    }
+  }
+
+  /* ---------- BUILD 36 TAPES ---------- */
+  const tapes = [];
+  for (let v = 0; v < TOTAL; v++) {
+    const film = BOOKS[v % N];
+    const el = document.createElement('div');
+    el.className = 'tape';
+    el.dataset.v = v;
+
+    const sp = document.createElement('div');
+    sp.className = 'face sp';
+    paint(sp, film, false);
+
+    const cv = document.createElement('div');
+    cv.className = 'face cv';
+    paint(cv, film, true);
+
+    el.appendChild(sp);
+    el.appendChild(cv);
+    stageEl.appendChild(el);
+
+    const item = { v, film, el, sp, cv, lift: 0 };
+    el.addEventListener('pointerenter', () => { hover = v; });
+    el.addEventListener('pointerleave', () => { if (hover === v) hover = -1; });
+    tapes.push(item);
+  }
+
+  /* ---------- MEASURE ---------- */
+  let H = 400, ws = 68, d = 210, gap = 12;
+  let winW = window.innerWidth, winH = window.innerHeight;
+
+  function measure() {
+    winW = window.innerWidth;
+    winH = window.innerHeight;
+    H = probe.getBoundingClientRect().height || 360;
+    ws = H * 142 / 840;
+    d = H * 474 / 900;
+    gap = H * 0.03;
+    stageEl.style.setProperty('--ws', ws.toFixed(2) + 'px');
+    stageEl.style.setProperty('--d', d.toFixed(2) + 'px');
+    updateDecadeIndicator(active);
+  }
+
+  /* ---------- HORIZONTAL MATH ---------- */
+  function rel(v, sVal) {
+    let r = mod(v - sVal, TOTAL);
+    if (r >= TOTAL / 2) r -= TOTAL;
+    return r;
+  }
+
+  function B(r) {
+    if (Math.abs(r) < 1) return (r + Math.sin(Math.PI * r) / Math.PI) / 2;
+    return r > 0 ? 0.5 : -0.5;
+  }
+
+  function F(r) {
+    return r * (ws + gap) + (d - ws + 1.6 * gap) * B(r);
+  }
+
+  /* ---------- STATE ---------- */
+  let s = 5 + N;
+  let T = 5 + N;
+  let hover = -1;
+  let active = 5;
+  let mx = winW / 2, my = winH / 2;
+  let cx = -200, cy = -200;
+  let pointerSeen = false;
+  let tiltX = 0, tiltY = 0;
+  let onCover = false;
+  let isOpen = false;
+  let isClosing = false;
+  let catalogOpen = false;
+
+  let dragging = false;
+  let dragMoved = false;
+  let dragStartX = 0;
+  let dragT0 = T;
+  let ignoreClickUntil = 0;
+  let wheelTimer = null;
+
+  let detailAnims = [];
+  let inkStartTime = null;
+  let catAnim = null;
+
+  /* ---------- DECADE TABS ---------- */
+  function updateDecadeIndicator(filmIdx) {
+    const yr = BOOKS[filmIdx].year;
+    const dec = String(Math.floor(yr / 10) * 10);
+    let targetBtn = null;
+    tabBtns.forEach(btn => {
+      const match = btn.dataset.decade === dec;
+      btn.classList.toggle('active', match);
+      if (match) targetBtn = btn;
+    });
+    if (targetBtn) {
+      tabInd.style.width = targetBtn.offsetWidth + 'px';
+      tabInd.style.transform = `translateX(${targetBtn.offsetLeft}px)`;
+    }
+  }
+
+  function jumpToFilm(targetIdx) {
+    const cur = mod(Math.round(T), N);
+    let delta = targetIdx - cur;
+    if (delta > N / 2) delta -= N;
+    if (delta < -N / 2) delta += N;
+    T = Math.round(T) + delta;
+  }
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (isOpen || catalogOpen) return;
+      const dec = btn.dataset.decade;
+      if (dec === 'all') {
+        jumpToFilm(0);
+      } else {
+        const startYr = Number(dec);
+        const idx = BOOKS.findIndex(f => f.year >= startYr && f.year < startYr + 10);
+        if (idx >= 0) jumpToFilm(idx);
+      }
+    });
+  });
+
+  /* ---------- CAPTION SWAP ---------- */
+  function swapLine(container, text, cls, dir, instant) {
+    const oldSpans = Array.from(container.children).filter(el => !el.dataset.leaving);
+    const span = document.createElement('span');
+    span.className = cls;
+    span.textContent = text;
+    container.appendChild(span);
+
+    if (instant || isRM()) {
+      Array.from(container.children).forEach(c => { if (c !== span) c.remove(); });
+      return;
+    }
+
+    const dSign = dir >= 0 ? 1 : -1;
+    span.animate(
+      [
+        { transform: `translateY(${dSign * 105}%)` },
+        { transform: 'translateY(0%)' }
+      ],
+      { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }
+    );
+
+    oldSpans.forEach(old => {
+      old.dataset.leaving = '1';
+      const cs = getComputedStyle(old).transform;
+      const fromT = cs && cs !== 'none' ? cs : 'translateY(0%)';
+      const anim = old.animate(
+        [
+          { transform: fromT },
+          { transform: `translateY(${-dSign * 105}%)` }
+        ],
+        { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }
+      );
+      anim.onfinish = () => old.remove();
+    });
+  }
+
+  function setActive(idx, dir, instant) {
+    active = idx;
+    const f = BOOKS[idx];
+    swapLine(capTitle, f.title, 'cap-title', dir, instant);
+    swapLine(capSub, f.author, 'lbl cap-sub', dir, instant);
+    swapLine(capYear, String(f.year), 'cap-year', dir, instant);
+    updateDecadeIndicator(idx);
+  }
+
+  measure();
+  window.addEventListener('resize', measure);
+  setActive(5, 1, true);
+
+  /* ---------- DETAIL OPEN / CLOSE ---------- */
+  function getActiveCoverRect() {
+    let best = null, bestAbs = Infinity;
+    for (const t of tapes) {
+      const r = Math.abs(rel(t.v, s));
+      if (r < bestAbs) {
+        bestAbs = r;
+        best = t;
+      }
+    }
+    return best ? best.cv.getBoundingClientRect() : {
+      top: winH * 0.2, left: winW * 0.4, right: winW * 0.6, bottom: winH * 0.6,
+      width: winW * 0.2, height: winH * 0.4
+    };
+  }
+
+  function rectToInset(rect) {
+    const top = Math.max(0, rect.top);
+    const right = Math.max(0, winW - rect.right);
+    const bottom = Math.max(0, winH - rect.bottom);
+    const left = Math.max(0, rect.left);
+    return `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round 3px)`;
+  }
+
+  function clearDetailAnims() {
+    detailAnims.forEach(a => a.cancel());
+    detailAnims = [];
+  }
+
+  // Show a cover only once it has really loaded, trying each source in turn.
+  let posterFor = null;
+  function loadPoster(book, i = 0) {
+    if (i === 0) {
+      posterFor = book.id;
+      posterImg.removeAttribute('href');
+    }
+    const url = book.cover[i];
+    if (!url) return;
+    const probeImg = new Image();
+    const next = () => { if (posterFor === book.id) loadPoster(book, i + 1); };
+    probeImg.onerror = next;
+    probeImg.onload = () => {
+      if (probeImg.naturalWidth < 2) next();
+      else if (posterFor === book.id) posterImg.setAttribute('href', url);
+    };
+    probeImg.src = url;
+  }
+
+  function showRecs(book) {
+    const box = document.getElementById('d-recs');
+    box.textContent = '';
+    const head = document.createElement('span');
+    head.className = 'lbl d-sub';
+    head.textContent = book.method === 'knn' ? 'READERS ALSO LIKED' : 'POPULAR WITH READERS';
+    const list = document.createElement('ol');
+    book.recs.forEach(name => {
+      const li = document.createElement('li');
+      li.textContent = name;
+      list.appendChild(li);
+    });
+    box.append(head, list);
+  }
+
+  function openDetail(overrideFilmIdx = null, fromRect = null) {
+    if (isOpen || isClosing) return;
+    if (overrideFilmIdx !== null) {
+      jumpToFilm(overrideFilmIdx);
+    }
+    T = Math.round(T);
+    s = T;
+    const idx = overrideFilmIdx !== null ? overrideFilmIdx : mod(Math.round(s), N);
+    const f = BOOKS[idx];
+
+    dSub.textContent = f.author;
+    dTitle.textContent = f.title;
+    dMeta.textContent = `${f.year} / ${f.publisher.toUpperCase()}`;
+    dSyn.textContent = `Rated ${(f.rating * 2).toFixed(1)} out of 10 by ${f.reviews} readers in this dataset.`;
+    document.getElementById('d-credit').textContent = `Written by ${f.author}.`;
+    showRecs(f);
+    document.getElementById('posterTitle').textContent = f.title.length > 30 ? f.title.slice(0, 28) + '…' : f.title;
+    loadPoster(f);
+
+    inkCircles.forEach(c => c.el.setAttribute('r', '0'));
+
+    const rect = fromRect || getActiveCoverRect();
+    const startInset = rectToInset(rect);
+    const originX = rect.left + rect.width / 2;
+    const originY = rect.top + rect.height / 2;
+
+    clearDetailAnims();
+    isOpen = true;
+    detailEl.style.transformOrigin = `${originX.toFixed(1)}px ${originY.toFixed(1)}px`;
+    detailEl.classList.add('is-open');
+    detailEl.setAttribute('aria-hidden', 'false');
+    detailEl.scrollTop = 0;
+
+    const rm = isRM();
+    const startRot = fromRect ? 'rotate(0deg)' : 'rotate(-4.5deg)';
+    const sheetAnim = detailEl.animate(
+      [
+        { clipPath: startInset, transform: startRot },
+        { clipPath: 'inset(0px 0px 0px 0px round 0px)', transform: 'rotate(0deg)' }
+      ],
+      {
+        duration: rm ? 1 : 1050,
+        easing: 'cubic-bezier(.76,0,.18,1)',
+        fill: 'both'
+      }
+    );
+    detailAnims.push(sheetAnim);
+
+    const lines = detailEl.querySelectorAll('.dline');
+    lines.forEach((line, i) => {
+      const a = line.animate(
+        [
+          { transform: 'translateY(110%)' },
+          { transform: 'translateY(0%)' }
+        ],
+        {
+          duration: rm ? 1 : 900,
+          delay: rm ? 0 : 620 + i * 75,
+          easing: 'cubic-bezier(.2,.8,.2,1)',
+          fill: 'both'
+        }
+      );
+      detailAnims.push(a);
+    });
+
+    inkStartTime = performance.now() - (rm ? 5000 : 0);
+  }
+
+  function closeDetail() {
+    if (!isOpen || isClosing) return;
+    isClosing = true;
+    const rect = getActiveCoverRect();
+    const endInset = rectToInset(rect);
+    const originX = rect.left + rect.width / 2;
+    const originY = rect.top + rect.height / 2;
+    detailEl.style.transformOrigin = `${originX.toFixed(1)}px ${originY.toFixed(1)}px`;
+    const rm = isRM();
+
+    const closeAnim = detailEl.animate(
+      [
+        { clipPath: 'inset(0px 0px 0px 0px round 0px)', transform: 'rotate(0deg)' },
+        { clipPath: endInset, transform: 'rotate(-4.5deg)' }
+      ],
+      {
+        duration: rm ? 1 : 850,
+        easing: 'cubic-bezier(.76,0,.18,1)',
+        fill: 'both'
+      }
+    );
+    detailAnims.push(closeAnim);
+
+    closeAnim.onfinish = () => {
+      isOpen = false;
+      isClosing = false;
+      inkStartTime = null;
+      detailEl.classList.remove('is-open');
+      detailEl.setAttribute('aria-hidden', 'true');
+      clearDetailAnims();
+    };
+  }
+
+  detailClose.addEventListener('click', closeDetail);
+  playRing.addEventListener('click', () => openDetail());
+
+  /* ---------- AMAZON-STYLE CATALOG ---------- */
+  let catState = { q: '', dec: 'all', sort: 'year-asc' };
+
+  function starsStr(r) {
+    const full = Math.round(r);
+    return '★'.repeat(full) + '☆'.repeat(5 - full);
+  }
+
+  function renderCatalog() {
+    const q = catState.q.trim().toLowerCase();
+    let list = BOOKS.map((f, idx) => ({ ...f, idx }));
+
+    if (catState.dec !== 'all') {
+      const dStart = Number(catState.dec);
+      list = list.filter(f => f.year >= dStart && f.year < dStart + 10);
+    }
+    if (q) {
+      list = list.filter(f =>
+        [f.title, f.author, f.publisher, f.year].join(' ').toLowerCase().includes(q));
+    }
+
+    list.sort((a, b) => {
+      if (catState.sort === 'year-desc') return b.year - a.year;
+      if (catState.sort === 'title-asc') return a.title.localeCompare(b.title);
+      if (catState.sort === 'rating-desc') return (b.rating || 0) - (a.rating || 0) || b.reviews - a.reviews;
+      return a.year - b.year;
+    });
+
+    catCount.textContent = `Showing ${list.length} of ${BOOKS.length}`;
+    catGrid.innerHTML = '';
+
+    if (list.length === 0) {
+      catGrid.innerHTML = `
+        <div class="cat-empty" style="grid-column: 1 / -1;">
+          <p class="cap-title" style="font-size:24px;">No matching editions found</p>
+          <p class="lbl" style="color:var(--muted);">Try a different keyword or decade.</p>
+          <button type="button" class="box lbl" id="cat-reset-btn" style="border-color:var(--cobalt);color:var(--cobalt);">RESET FILTERS</button>
+        </div>
+      `;
+      document.getElementById('cat-reset-btn').addEventListener('click', () => {
+        catState = { q: '', dec: 'all', sort: 'year-asc' };
+        catSearch.value = '';
+        catClear.classList.remove('show');
+        catSort.value = 'year-asc';
+        catPills.forEach(p => p.classList.toggle('active', p.dataset.dec === 'all'));
+        renderCatalog();
+      });
+      return;
+    }
+
+    for (const f of list) {
+      const card = document.createElement('article');
+      card.className = 'cat-card';
+
+      const thumbWrap = document.createElement('div');
+      thumbWrap.className = 'cat-thumb-wrap';
+
+      const badge = document.createElement('span');
+      badge.className = 'cat-badge';
+      badge.textContent = `BOOK #${String(f.idx + 1).padStart(2, '0')}`;
+
+      const cover = document.createElement('div');
+      cover.className = 'cat-cover';
+      paint(cover, f, true);
+
+      thumbWrap.appendChild(badge);
+      thumbWrap.appendChild(cover);
+
+      const info = document.createElement('div');
+      info.className = 'cat-info';
+      info.innerHTML = `
+        <h3 class="cat-card-title">${esc(f.title)}</h3>
+        <div class="cat-card-sub">${esc(f.author)}</div>
+        ${f.rating === null ? '' : `<div class="cat-rating">
+          <span class="cat-stars" aria-label="${f.rating} out of 5 stars">${starsStr(f.rating)}</span>
+          <span>${f.rating.toFixed(1)} (${f.reviews})</span>
+        </div>`}
+        <div class="cat-meta-row">${f.year} &middot; ${esc(f.publisher)}</div>
+        <div class="cat-actions">
+          <button type="button" class="cat-act-primary" data-act="detail">VIEW DETAILS</button>
+          <button type="button" class="cat-act-secondary" data-act="shelf">ON SHELF</button>
+        </div>
+      `;
+
+      info.querySelector('[data-act="detail"]').addEventListener('click', () => {
+        const cRect = cover.getBoundingClientRect();
+        closeCatalog(true);
+        openDetail(f.idx, cRect);
+      });
+
+      info.querySelector('[data-act="shelf"]').addEventListener('click', () => {
+        closeCatalog(false);
+        jumpToFilm(f.idx);
+      });
+
+      card.appendChild(thumbWrap);
+      card.appendChild(info);
+      catGrid.appendChild(card);
+    }
+  }
+
+  function openCatalog() {
+    if (catalogOpen) return;
+    if (isOpen) closeDetail();
+    catalogOpen = true;
+    document.body.classList.add('catalog-open');
+    catalogEl.classList.add('is-open');
+    catalogEl.setAttribute('aria-hidden', 'false');
+    renderCatalog();
+
+    if (catAnim) catAnim.cancel();
+    const rm = isRM();
+    catAnim = catalogEl.animate(
+      [
+        { clipPath: 'inset(0px 0px 100% 0px)' },
+        { clipPath: 'inset(0px 0px 0px 0px)' }
+      ],
+      { duration: rm ? 1 : 550, easing: 'cubic-bezier(.76,0,.18,1)', fill: 'both' }
+    );
+    setTimeout(() => catSearch.focus(), rm ? 10 : 300);
+  }
+
+  function closeCatalog(instant = false) {
+    if (!catalogOpen) return;
+    const finish = () => {
+      catalogOpen = false;
+      document.body.classList.remove('catalog-open');
+      catalogEl.classList.remove('is-open');
+      catalogEl.setAttribute('aria-hidden', 'true');
+      if (catAnim) { catAnim.cancel(); catAnim = null; }
+    };
+    if (instant || isRM()) {
+      finish();
+      return;
+    }
+    if (catAnim) catAnim.cancel();
+    catAnim = catalogEl.animate(
+      [
+        { clipPath: 'inset(0px 0px 0px 0px)' },
+        { clipPath: 'inset(0px 0px 100% 0px)' }
+      ],
+      { duration: 420, easing: 'cubic-bezier(.76,0,.18,1)', fill: 'both' }
+    );
+    catAnim.onfinish = finish;
+  }
+
+  openCatBtn.addEventListener('click', openCatalog);
+  closeCatBtn.addEventListener('click', () => closeCatalog(false));
+
+  catSearch.addEventListener('input', () => {
+    catState.q = catSearch.value;
+    catClear.classList.toggle('show', catState.q.length > 0);
+    renderCatalog();
+  });
+
+  catClear.addEventListener('click', () => {
+    catSearch.value = '';
+    catState.q = '';
+    catClear.classList.remove('show');
+    catSearch.focus();
+    renderCatalog();
+  });
+
+  catPills.forEach(p => {
+    p.addEventListener('click', () => {
+      catState.dec = p.dataset.dec;
+      catPills.forEach(x => x.classList.toggle('active', x === p));
+      renderCatalog();
+    });
+  });
+
+  catSort.addEventListener('change', () => {
+    catState.sort = catSort.value;
+    renderCatalog();
+  });
+
+  /* ---------- SHELF INPUTS ---------- */
+  btnPrev.addEventListener('click', () => { if (!isOpen && !catalogOpen) T = Math.round(T) - 1; });
+  btnNext.addEventListener('click', () => { if (!isOpen && !catalogOpen) T = Math.round(T) + 1; });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (isOpen) closeDetail();
+      else if (catalogOpen) closeCatalog(false);
+      return;
+    }
+    if (catalogOpen) return;
+    if (e.key === '/' && !isOpen) {
+      e.preventDefault();
+      openCatalog();
+      return;
+    }
+    if (e.key === 'Enter' && !isOpen && document.activeElement === document.body) {
+      openDetail();
+    } else if (e.key === 'ArrowLeft' && !isOpen) {
+      T = Math.round(T) - 1;
+    } else if (e.key === 'ArrowRight' && !isOpen) {
+      T = Math.round(T) + 1;
+    }
+  });
+
+  shelfEl.addEventListener('pointerdown', e => {
+    if (isOpen || catalogOpen || e.button > 0) return;
+    dragging = true;
+    dragMoved = false;
+    dragStartX = e.clientX;
+    dragT0 = T;
+    shelfEl.setPointerCapture(e.pointerId);
+  });
+
+  shelfEl.addEventListener('pointermove', e => {
+    mx = e.clientX;
+    my = e.clientY;
+    pointerSeen = true;
+    if (!dragging) return;
+    const dx = e.clientX - dragStartX;
+    if (!dragMoved && Math.abs(dx) > 5) dragMoved = true;
+    if (dragMoved) {
+      T = dragT0 - dx / (ws + gap);
+    }
+  });
+
+  function endDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    if (dragMoved) {
+      T = Math.round(T);
+      ignoreClickUntil = performance.now() + 80;
+    }
+    try { shelfEl.releasePointerCapture(e.pointerId); } catch (_) {}
+  }
+  shelfEl.addEventListener('pointerup', endDrag);
+  shelfEl.addEventListener('pointercancel', endDrag);
+
+  stageEl.addEventListener('click', e => {
+    if (isOpen || catalogOpen || performance.now() < ignoreClickUntil) return;
+    const tapeEl = e.target.closest('.tape');
+    if (!tapeEl) return;
+    const v = Number(tapeEl.dataset.v);
+    const r = rel(v, s);
+    if (Math.abs(r) < 0.5) {
+      openDetail();
+    } else {
+      T = Math.round(T + r);
+    }
+  });
+
+  window.addEventListener('wheel', e => {
+    if (isOpen || catalogOpen) return;
+    e.preventDefault();
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    T += (delta / (ws + gap)) * 0.5;
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => { T = Math.round(T); }, 160);
+  }, { passive: false });
+
+  window.addEventListener('pointermove', e => {
+    mx = e.clientX;
+    my = e.clientY;
+    pointerSeen = true;
+  }, { passive: true });
+
+  /* ---------- MAIN rAF LOOP ---------- */
+  let lastNow = performance.now();
+
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+    lastNow = now;
+    const rm = isRM();
+
+    // Spring
+    if (rm) {
+      s = T;
+    } else {
+      const k = dragging ? 18 : 5.2;
+      s += (T - s) * (1 - Math.exp(-k * dt));
+      if (Math.abs(T - s) < 1e-4) s = T;
+    }
+
+    // Normalise beyond +/- 4 loops
+    if (Math.abs(s) > 4 * TOTAL) {
+      const shift = Math.trunc(s / TOTAL) * TOTAL;
+      s -= shift;
+      T -= shift;
+    }
+
+    // Caption update
+    const curIdx = mod(Math.round(s), N);
+    if (curIdx !== active) {
+      const dir = Math.sign(T - s) || (curIdx > active ? 1 : -1);
+      setActive(curIdx, dir, false);
+    }
+
+    const shelfCy = winH * 0.5;
+    const settled = Math.abs(T - s) < 0.3;
+    onCover = !isOpen && !catalogOpen && settled &&
+      Math.abs(mx - winW / 2) < 0.55 * d &&
+      Math.abs(my - shelfCy) < 0.55 * H;
+
+    const targetTiltY = onCover
+      ? ((mx - winW / 2) / (0.55 * d)) * 9
+      : ((mx - winW / 2) / winW) * 5;
+    const targetTiltX = onCover
+      ? -((my - shelfCy) / (H / 2)) * 6
+      : 0;
+
+    const tiltEase = rm ? 1 : 1 - Math.exp(-7 * dt);
+    tiltY += (targetTiltY - tiltY) * tiltEase;
+    tiltX += (targetTiltX - tiltX) * tiltEase;
+
+    const liftEase = rm ? 1 : 1 - Math.exp(-12 * dt);
+    const cullLimit = winW / 2 + 1.5 * d;
+    let hoveredSpine = false;
+
+    for (let i = 0; i < TOTAL; i++) {
+      const t = tapes[i];
+      const r = rel(t.v, s);
+      const x = F(r);
+
+      if (Math.abs(x) > cullLimit) {
+        if (t.el.style.visibility !== 'hidden') t.el.style.visibility = 'hidden';
+        continue;
+      }
+      if (t.el.style.visibility === 'hidden') t.el.style.visibility = 'visible';
+
+      const o = smoothstep(Math.max(0, 1 - Math.abs(r)));
+      const targetLift = (!isOpen && !catalogOpen && hover === t.v && Math.abs(r) > 0.5) ? 1 : 0;
+      if (targetLift) hoveredSpine = true;
+      t.lift += (targetLift - t.lift) * liftEase;
+
+      const rotY = -90 * o + tiltY * o;
+      const rotX = tiltX * o;
+      const rotZ = -4.5 * o;
+      const z = o * 0.2 * H;
+      const y = -o * 0.025 * H - t.lift * 0.045 * H;
+
+      t.el.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,${z.toFixed(2)}px) rotateZ(${rotZ.toFixed(2)}deg) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+      t.el.style.zIndex = String(Math.round(100 - Math.abs(r) * 4));
+
+      t.sp.style.setProperty('--shade', (o * 0.55).toFixed(3));
+      t.cv.style.setProperty('--shade', ((1 - o) * 0.5).toFixed(3));
+    }
+
+    // Play ring
+    const playScale = (isOpen || catalogOpen) ? 0 : smoothstep(Math.max(0, 1 - Math.abs(T - s) * 3));
+    playRing.style.left = (winW / 2 - 0.5 * d - 6).toFixed(1) + 'px';
+    playRing.style.top = (shelfCy + 0.36 * H).toFixed(1) + 'px';
+    playRing.style.transform = `translate(-50%, -50%) scale(${playScale.toFixed(3)})`;
+    playRing.style.pointerEvents = playScale > 0.2 ? 'auto' : 'none';
+
+    // Ink bleed (stops updating after 2.4s)
+    if (inkStartTime !== null) {
+      const elapsed = now - inkStartTime;
+      for (const c of inkCircles) {
+        const p = Math.max(0, Math.min(1, (elapsed - 520 - c.delay) / 1250));
+        const eased = 1 - Math.pow(1 - p, 3);
+        c.el.setAttribute('r', (eased * 720).toFixed(1));
+      }
+      if (elapsed > 2400) inkStartTime = null;
+    }
+
+    // Custom cursor
+    if (pointerSeen && !catalogOpen) {
+      const cEase = 1 - Math.exp(-16 * dt);
+      cx += (mx - cx) * cEase;
+      cy += (my - cy) * cEase;
+      cursorEl.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+
+      const elUnder = document.elementFromPoint(mx, my);
+      const isBtn = !!(elUnder && elUnder.closest('a, button') && !elUnder.closest('.shelf'));
+      cursorEl.classList.toggle('open', onCover && !isBtn);
+      cursorEl.classList.toggle('btn', isBtn);
+      cursorEl.classList.toggle('spine', !onCover && !isBtn && hoveredSpine);
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

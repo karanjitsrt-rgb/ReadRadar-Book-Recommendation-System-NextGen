@@ -1,0 +1,24 @@
+data:
+  books: data/raw/books.csv
+  users: data/raw/users.csv
+  ratings: data/raw/ratings.csv
+  sep: ","
+  encoding: utf-8
+
+filtering:
+  # Sample data: 6 / 20.
+  # Full Book-Crossing data: 201 ("more than 200") / 50.
+  min_user_ratings: 6
+  min_book_ratings: 20
+
+model:
+  n_neighbors: 6      # the queried book + 5 recommendations
+  top_n: 5
+
+evaluation:
+  n_queries: 80
+  k: 5
+  like_threshold: 7   # a rating of 7/10 or higher counts as "liked"
+  seed: 42
+
+artifacts_dir: artifacts/sample

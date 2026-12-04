@@ -1,0 +1,24 @@
+data:
+  books: data/bookcrossing/books.csv
+  users: data/bookcrossing/users.csv
+  ratings: data/bookcrossing/ratings.csv
+  sep: ","
+  encoding: utf-8
+
+filtering:
+  # The 200 / 50 thresholds are applied once by scripts/prepare_book_crossing.py,
+  # so the prepared files are not filtered a second time here.
+  min_user_ratings: 1
+  min_book_ratings: 1
+
+model:
+  n_neighbors: 6      # the queried book + 5 recommendations
+  top_n: 5
+
+evaluation:
+  n_queries: 80
+  k: 5
+  like_threshold: 7   # a rating of 7/10 or higher counts as "liked"
+  seed: 42
+
+artifacts_dir: artifacts

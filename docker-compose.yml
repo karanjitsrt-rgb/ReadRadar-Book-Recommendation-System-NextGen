@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    ports: ["8501:8501"]
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+    depends_on: [mongo]
+  mongo:
+    image: mongo:7
+    volumes: [mongo-data:/data/db]
+volumes:
+  mongo-data:
