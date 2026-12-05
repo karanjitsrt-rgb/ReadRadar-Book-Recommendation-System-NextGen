@@ -144,9 +144,7 @@ def shelf_html(_engine) -> str:
 def shelf_page(engine):
     st.caption("The 12 most rated books. Click the centre book to see what the model recommends. "
                "Scroll, drag or use the arrows to browse.")
-    st.iframe(shelf_html(engine), height=700)
-
-
+    st.iframe(shelf_html(engine), height=640)
 def about_page(metrics):
     st.subheader("Model performance")
     scores = metrics["evaluation"]
@@ -189,16 +187,17 @@ def about_page(metrics):
 
 def main():
     engine, metrics = get_engine()
+    st.html("<style>.block-container{padding-top:2.5rem}</style>")
     st.title("ReadRadar")
     st.caption("Book recommendations from reader ratings in the Book-Crossing dataset.")
-    page = st.segmented_control("Section", ["Recommend", "Book shelf", "About the model"],
-                                default="Recommend", label_visibility="collapsed")
-    if page == "Book shelf":
-        shelf_page(engine)
+    page = st.segmented_control("Section", ["Book shelf", "Recommend", "About the model"],
+                                default="Book shelf", label_visibility="collapsed")
+    if page == "Recommend":
+        recommend_page(engine, get_database())
     elif page == "About the model":
         about_page(metrics)
     else:
-        recommend_page(engine, get_database())
+        shelf_page(engine)
 
 
 main()
