@@ -1,8 +1,7 @@
 # ReadRadar
 
 Book recommendation system using item-based collaborative filtering (cosine KNN on a
-sparse matrix), with a Streamlit interface. CAP205 project, group D1P2515,
-Lovely Professional University.
+sparse matrix), with a Streamlit interface.
 
 The app recommends from the **Book-Crossing** dataset (Ziegler et al., 2005), reduced
 to the active readers and popular books. The Book shelf section shows the 12 most rated books.
