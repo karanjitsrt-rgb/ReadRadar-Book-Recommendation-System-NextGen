@@ -4,3 +4,7 @@ primaryColor = "#1F3FB0"
 backgroundColor = "#F4F2ED"
 secondaryBackgroundColor = "#EDEBE6"
 textColor = "#141414"
+
+[global]
+# Stops the "Cached ForwardMsg MISS" connection error: always send messages in full.
+minCachedMessageSize = 1000000000
