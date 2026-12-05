@@ -4,10 +4,6 @@ Book recommendation system using item-based collaborative filtering (cosine KNN 
 sparse matrix), with a Streamlit interface. CAP205 project, group D1P2515,
 Lovely Professional University.
 
-**Team:** Karanjit Singh (12522268), Garav Khurana (12514161),
-Roop Raj Kumar Shrivastava (12515864), Abhiyash Thakur (12508573),
-Swant Ranjan (12529031). **Supervisor:** Komal Ma'am.
-
 The app recommends from the **Book-Crossing** dataset (Ziegler et al., 2005), reduced
 to the active readers and popular books. The Book shelf section shows the 12 most rated books.
 The synthetic files in `data/raw` (`config.sample.yaml`) are used only by the tests.
