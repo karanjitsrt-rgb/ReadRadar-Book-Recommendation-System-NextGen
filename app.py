@@ -35,11 +35,9 @@ def get_database():
     return connect(uri)
 
 
-def card(book: dict, note: str) -> str:
-    """Cover card. The title block stays visible if the image URL fails."""
+def cover_html(book: dict, size: int = 20) -> str:
+    """Book cover. The title stays visible if no image can be loaded."""
     title = html.escape(str(book["Book-Title"]))
-    author = html.escape(str(book.get("Book-Author") or "Unknown author"))
-    genre = html.escape(str(book.get("Genre") or ""))
     url = str(book.get("Image-URL-L") or "")
     sources = []
     if url.startswith(("http://", "https://")):
@@ -53,57 +51,124 @@ def card(book: dict, note: str) -> str:
             "url('" + html.escape(s.replace('"', "%22").replace("'", "%27")) + "')" for s in sources)
         image = (f'<div style="position:absolute;inset:0;background-image:{layers};'
                  'background-size:cover;background-position:center"></div>')
+    return (f'<div style="position:relative;aspect-ratio:2/3;background:#1F3FB0;color:#fff;'
+            'display:flex;align-items:center;justify-content:center;text-align:center;'
+            f'padding:12px;font:400 {size}px Georgia,serif;border-radius:3px">{title}{image}</div>')
+
+
+def stars(mean: float) -> str:
+    """Five-star display of a rating that is out of 10."""
+    filled = int(mean / 2 + 0.5)
+    return "★" * filled + "☆" * (5 - filled)
+
+
+def rating_line(book: dict) -> str:
+    if not book["count"]:
+        return "No ratings yet"
+    return f"{stars(book['mean'])} {book['mean'] / 2:.2f} · {book['count']} ratings"
+
+
+def card(book: dict, note: str) -> str:
+    title = html.escape(str(book["Book-Title"]))
+    author = html.escape(str(book.get("Book-Author") or "Unknown author"))
     return f"""
-<div style="position:relative;aspect-ratio:2/3;background:#1F3FB0;color:#fff;display:flex;
-     align-items:center;justify-content:center;text-align:center;padding:12px;
-     font:400 20px Georgia,serif;border-radius:3px">{title}{image}</div>
-<div style="font-weight:600;margin-top:8px">{title}</div>
-<div style="font-size:13px;opacity:.7">{author}{' · ' + genre if genre else ''}</div>
-<div style="font-size:12px;color:#1F3FB0;margin-top:2px">{html.escape(note)}</div>
+{cover_html(book)}
+<div style="font-weight:600;margin-top:8px;line-height:1.3;height:2.6em;overflow:hidden">{title}</div>
+<div style="font-size:13px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{author}</div>
+<div style="font-size:13px;color:#8a5a00">{html.escape(rating_line(book))}</div>
+<div style="font-size:12px;color:#1F3FB0;height:1.5em">{html.escape(note)}</div>
 """
 
 
-def show_grid(engine, database, items):
-    mongo = fetch_books(database, [isbn for isbn, _ in items])
+def book_details(engine, database, isbn: str) -> dict:
+    local = engine.meta.loc[isbn].to_dict()
+    extra = fetch_books(database, [isbn]).get(isbn, {})
+    return {**local, **{k: v for k, v in extra.items() if v}}
+
+
+def open_book(isbn: str) -> None:
+    st.session_state["book"] = isbn
+    st.session_state["pick"] = isbn
+
+
+def toggle_saved(isbn: str) -> None:
+    saved = st.session_state.setdefault("saved", [])
+    saved.remove(isbn) if isbn in saved else saved.append(isbn)
+
+
+def show_grid(engine, database, items, section: str):
     for column, (isbn, similarity) in zip(st.columns(5), items):
-        local = engine.meta.loc[isbn].to_dict()
-        book = {**local, **{k: v for k, v in mongo.get(isbn, {}).items() if v}}
-        if similarity is not None:
-            note = f"Similarity {similarity:.0%}"
-        else:
-            note = f"Popular · {local['mean']:.1f}/10 from {local['count']} ratings"
+        note = f"{similarity:.0%} match" if similarity is not None else "Popular pick"
         with column:
-            st.html(card(book, note))
+            st.html(card(book_details(engine, database, isbn), note))
+            st.button("View book", key=f"{section}_{isbn}", on_click=open_book, args=(isbn,),
+                      width="stretch")
+
+
+def book_page(engine, database, isbn: str):
+    book = book_details(engine, database, isbn)
+    left, right = st.columns([1, 3], gap="large")
+    with left:
+        st.html(cover_html(book, 24))
+        saved = isbn in st.session_state.get("saved", [])
+        st.button("✓ On your list" if saved else "Want to read", key="save",
+                  type="secondary" if saved else "primary", on_click=toggle_saved,
+                  args=(isbn,), width="stretch")
+    with right:
+        year = pd.to_numeric(book.get("Year-Of-Publication"), errors="coerce")
+        facts = [str(book.get("Publisher") or ""), str(int(year)) if year and year > 0 else "",
+                 f"ISBN {isbn}"]
+        st.html(f"""
+<div style="font:400 34px/1.2 Georgia,serif">{html.escape(str(book["Book-Title"]))}</div>
+<div style="font-size:18px;margin:6px 0 14px">by {html.escape(str(book.get("Book-Author") or "Unknown author"))}</div>
+<div style="font-size:20px;color:#8a5a00">{html.escape(rating_line(book))}</div>
+<div style="font-size:14px;opacity:.7;margin-top:14px">{html.escape(" · ".join(f for f in facts if f))}</div>
+""")
 
 
 def recommend_page(engine, database):
-    st.subheader("Find your next book")
-    titles = engine.meta.loc[engine.isbns, ["ISBN", "Book-Title", "Book-Author"]]
-    titles = titles.sort_values("Book-Title")
+    options = list(engine.isbns)
+    options += [i for i in engine.popular(10) if i not in engine.row]
+    titles = engine.meta.loc[options, ["Book-Title", "Book-Author"]].sort_values("Book-Title")
     labels = {isbn: f"{title} — {author}"
-              for isbn, title, author in titles.itertuples(index=False)}
+              for isbn, title, author in titles.itertuples()}
 
-    choice = st.selectbox("Pick a book you enjoyed", list(labels), index=None,
-                          format_func=labels.get, placeholder="Start typing a title...")
-    typed = st.text_input("Or search any other title", placeholder="For books not in the list above")
-    query = typed.strip() or choice
+    if "pick" not in st.session_state:  # keeps the open book when switching sections
+        st.session_state["pick"] = st.session_state.get("book")
+    choice = st.selectbox("Search books", list(labels), index=None, key="pick",
+                          format_func=lambda value: labels.get(value, value),
+                          placeholder="Type a title or author...", accept_new_options=True)
+    st.session_state["book"] = choice
 
-    if not query:
+    if not choice:
         st.markdown("#### Popular right now")
-        show_grid(engine, database, [(isbn, None) for isbn in engine.popular(5)])
-        return
-
-    result = engine.recommend(query, 5)
-    if st.session_state.get("last_query") != query:
-        log_search(database, query, result["method"])
-        st.session_state["last_query"] = query
-
-    if result["method"] == "knn":
-        st.markdown(f"#### Because you liked *{engine.meta.loc[result['isbn'], 'Book-Title']}*")
+        show_grid(engine, database, [(isbn, None) for isbn in engine.popular(5)], "popular")
     else:
-        reason = "That title was not found" if result["isbn"] is None else "That book has too few ratings"
-        st.info(f"{reason}, so here are popular books instead.")
-    show_grid(engine, database, result["items"])
+        result = engine.recommend(choice, 5)
+        if st.session_state.get("last_query") != choice:
+            log_search(database, choice, result["method"])
+            st.session_state["last_query"] = choice
+
+        if result["isbn"] is None:
+            st.info("That title was not found, so here are popular books instead.")
+        else:
+            book_page(engine, database, result["isbn"])
+            st.divider()
+        if result["method"] == "knn":
+            st.markdown("#### Readers also enjoyed")
+        else:
+            if result["isbn"] is not None:
+                st.info("This book has too few ratings, so here are popular books instead.")
+            st.markdown("#### Popular right now")
+        show_grid(engine, database, result["items"], "similar")
+
+    saved = st.session_state.get("saved", [])
+    if saved:
+        st.divider()
+        st.markdown(f"#### Want to read ({len(saved)})")
+        st.caption("Kept for this visit only.")
+        for isbn in saved:
+            st.button(labels.get(isbn, isbn), key=f"saved_{isbn}", on_click=open_book, args=(isbn,))
 
 
 def cover_urls(book) -> list[str]:
@@ -145,6 +210,8 @@ def shelf_page(engine):
     st.caption("The 12 most rated books. Click the centre book to see what the model recommends. "
                "Scroll, drag or use the arrows to browse.")
     st.iframe(shelf_html(engine), height=640)
+
+
 def about_page(metrics):
     st.subheader("Model performance")
     scores = metrics["evaluation"]
