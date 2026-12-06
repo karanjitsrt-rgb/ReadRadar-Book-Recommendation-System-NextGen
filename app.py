@@ -326,8 +326,13 @@ def about_page(metrics):
              "Books with too few ratings fall back to a popularity ranking.")
 def main():
     engine, metrics = get_engine()
-    st.html("<style>.block-container{padding-top:4rem}</style>")
-    with st.container(horizontal=True, vertical_alignment="center"):
+        st.html("""<style>
+.block-container{padding-top:4rem}
+[data-testid="stLayoutWrapper"]:has(> .st-key-brand){position:sticky;top:2.9rem;z-index:100;
+ background:#F4F2ED}
+.st-key-brand{padding:.25rem 0}
+</style>""")
+    with st.container(key="brand", horizontal=True, vertical_alignment="center"):
         st.image(str(resolve("assets/icon.png")), width=72)
         st.title("ReadRadar", width="content")
     st.caption("Book recommendations from reader ratings in the Book-Crossing dataset.")
