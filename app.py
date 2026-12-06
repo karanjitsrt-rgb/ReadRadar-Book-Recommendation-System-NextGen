@@ -35,6 +35,31 @@ def get_database():
     return connect(uri)
 
 
+@st.cache_data
+def load_genres() -> dict[str, list[str]]:
+    """Genre labels per ISBN. The Book-Crossing data has none, so they were assigned by an AI assistant."""
+    path = resolve("data/bookcrossing/genres.csv")
+    if not path.exists():
+        return {}
+    table = pd.read_csv(path, dtype=str)
+    return {isbn: names.split(";") for isbn, names in table.itertuples(index=False)}
+
+
+def genre_books(engine, genres: dict, genre: str) -> list[str]:
+    """Books of one genre, most popular first, one edition per title."""
+    found, seen = [], set()
+    for isbn in engine.popular_isbns:
+        if genre not in genres.get(isbn, []):
+            continue
+        row = engine.meta.loc[isbn]
+        key = (str(row["Book-Title"]).split(" (")[0].split(":")[0].strip().casefold(),
+               str(row["Book-Author"]).casefold())
+        if key not in seen:
+            seen.add(key)
+            found.append(isbn)
+    return found
+
+
 def cover_html(book: dict, size: int = 20) -> str:
     """Book cover. The title stays visible if no image can be loaded."""
     title = html.escape(str(book["Book-Title"]))
@@ -86,9 +111,19 @@ def book_details(engine, database, isbn: str) -> dict:
     return {**local, **{k: v for k, v in extra.items() if v}}
 
 
-def open_book(isbn: str) -> None:
+def open_book(isbn: str | None) -> None:
     st.session_state["book"] = isbn
     st.session_state["pick"] = isbn
+
+
+def pick_genre() -> None:
+    open_book(None)
+    st.session_state["genre_keep"] = st.session_state["genre"]
+    st.session_state["shown"] = 10
+
+
+def show_more() -> None:
+    st.session_state["shown"] = st.session_state.get("shown", 10) + 10
 
 
 def toggle_saved(isbn: str) -> None:
@@ -98,7 +133,10 @@ def toggle_saved(isbn: str) -> None:
 
 def show_grid(engine, database, items, section: str):
     for column, (isbn, similarity) in zip(st.columns(5), items):
-        note = f"{similarity:.0%} match" if similarity is not None else "Popular pick"
+        if similarity is not None:
+            note = f"{similarity:.0%} match"
+        else:
+            note = "" if section.startswith("genre") else "Popular pick"
         with column:
             st.html(card(book_details(engine, database, isbn), note))
             st.button("View book", key=f"{section}_{isbn}", on_click=open_book, args=(isbn,),
@@ -106,6 +144,7 @@ def show_grid(engine, database, items, section: str):
 
 
 def book_page(engine, database, isbn: str):
+    genre_line = " · ".join(load_genres().get(isbn, []))
     book = book_details(engine, database, isbn)
     left, right = st.columns([1, 3], gap="large")
     with left:
@@ -122,7 +161,8 @@ def book_page(engine, database, isbn: str):
 <div style="font:400 34px/1.2 Georgia,serif">{html.escape(str(book["Book-Title"]))}</div>
 <div style="font-size:18px;margin:6px 0 14px">by {html.escape(str(book.get("Book-Author") or "Unknown author"))}</div>
 <div style="font-size:20px;color:#8a5a00">{html.escape(rating_line(book))}</div>
-<div style="font-size:14px;opacity:.7;margin-top:14px">{html.escape(" · ".join(f for f in facts if f))}</div>
+<div style="font-size:15px;color:#1F3FB0;margin-top:14px">{html.escape(genre_line)}</div>
+<div style="font-size:14px;opacity:.7;margin-top:8px">{html.escape(" · ".join(f for f in facts if f))}</div>
 """)
 
 
@@ -140,7 +180,25 @@ def recommend_page(engine, database):
                           placeholder="Type a title or author...", accept_new_options=True)
     st.session_state["book"] = choice
 
-    if not choice:
+    genres = load_genres()
+    genre = None
+    if genres:
+        if "genre" not in st.session_state:
+            st.session_state["genre"] = st.session_state.get("genre_keep")
+        genre = st.pills("Or browse by genre", sorted({g for names in genres.values() for g in names}),
+                         key="genre", on_change=pick_genre)
+
+    if not choice and genre:
+        books = genre_books(engine, genres, genre)
+        shown = st.session_state.get("shown", 10)
+        st.markdown(f"#### {genre}")
+        st.caption(f"{len(books)} books, most popular first.")
+        for start in range(0, min(shown, len(books)), 5):
+            items = [(isbn, None) for isbn in books[start:min(start + 5, shown)]]
+            show_grid(engine, database, items, f"genre{start}")
+        if shown < len(books):
+            st.button("Show more", on_click=show_more)
+    elif not choice:
         st.markdown("#### Popular right now")
         show_grid(engine, database, [(isbn, None) for isbn in engine.popular(5)], "popular")
     else:
@@ -152,6 +210,8 @@ def recommend_page(engine, database):
         if result["isbn"] is None:
             st.info("That title was not found, so here are popular books instead.")
         else:
+            if genre:
+                st.button(f"← Back to {genre}", on_click=open_book, args=(None,))
             book_page(engine, database, result["isbn"])
             st.divider()
         if result["method"] == "knn":
