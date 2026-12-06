@@ -326,7 +326,7 @@ def about_page(metrics):
              "Books with too few ratings fall back to a popularity ranking.")
 def main():
     engine, metrics = get_engine()
-        st.html("""<style>
+    st.html("""<style>
 .block-container{padding-top:4rem}
 [data-testid="stLayoutWrapper"]:has(> .st-key-brand){position:sticky;top:2.9rem;z-index:100;
  background:#F4F2ED}
