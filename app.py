@@ -136,7 +136,7 @@ def show_grid(engine, database, items, section: str):
         if similarity is not None:
             note = f"{similarity:.0%} match"
         else:
-            note = "" if section.startswith("genre") else "Popular pick"
+            note = "" if section.startswith(("genre", "author")) else "Popular pick"
         with column:
             st.html(card(book_details(engine, database, isbn), note))
             st.button("View book", key=f"{section}_{isbn}", on_click=open_book, args=(isbn,),
@@ -169,6 +169,8 @@ def book_page(engine, database, isbn: str):
 def recommend_page(engine, database):
     options = list(engine.isbns)
     options += [i for i in engine.popular(10) if i not in engine.row]
+    listed = set(options)  # books added to the catalog later have a genre but no ratings
+    options += [i for i in load_genres() if i in engine.meta.index and i not in listed]
     titles = engine.meta.loc[options, ["Book-Title", "Book-Author"]].sort_values("Book-Title")
     labels = {isbn: f"{title} — {author}"
               for isbn, title, author in titles.itertuples()}
@@ -214,13 +216,25 @@ def recommend_page(engine, database):
                 st.button(f"← Back to {genre}", on_click=open_book, args=(None,))
             book_page(engine, database, result["isbn"])
             st.divider()
+        isbn = result["isbn"]
+        same_author = []
+        if isbn is not None and result["method"] != "knn":
+            author = engine.meta.loc[isbn, "Book-Author"]
+            matches = engine.books[(engine.books["Book-Author"] == author) & (engine.books["ISBN"] != isbn)]
+            same_author = matches.sort_values("Book-Title")["ISBN"].head(5).tolist()
+
         if result["method"] == "knn":
             st.markdown("#### Readers also enjoyed")
+            show_grid(engine, database, result["items"], "similar")
+        elif same_author:
+            st.info("This book does not have enough ratings for the model to compare it.")
+            st.markdown(f"#### More by {engine.meta.loc[isbn, 'Book-Author']}")
+            show_grid(engine, database, [(i, None) for i in same_author], "author")
         else:
-            if result["isbn"] is not None:
+            if isbn is not None:
                 st.info("This book has too few ratings, so here are popular books instead.")
             st.markdown("#### Popular right now")
-        show_grid(engine, database, result["items"], "similar")
+            show_grid(engine, database, result["items"], "similar")
 
     saved = st.session_state.get("saved", [])
     if saved:
