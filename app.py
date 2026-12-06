@@ -329,7 +329,7 @@ def about_page(metrics):
 def main():
     engine, metrics = get_engine()
     st.html("<style>.block-container{padding-top:4rem}</style>")
-        logo = resolve("assets/logo.png")
+    logo = resolve("assets/logo.png")
     if logo.exists():
         st.image(str(logo), width=260)
     else:
