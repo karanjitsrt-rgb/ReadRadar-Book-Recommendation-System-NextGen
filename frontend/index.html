@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Inter+Tight:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root {
-  --paper: #EDEBE6;
+  --paper: #F4F2ED;
   --sheet: #F4F2ED;
   --ink: #141414;
   --muted: #6D6A63;
@@ -998,6 +998,8 @@ button {
 .logo-name { font: 400 25px/1 var(--serif); }
 .cap-title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .d-title { font-size: clamp(30px, 3.6vw, 52px) !important; line-height: 1.08; }
+/* Blend into the Streamlit page: no paper texture */
+.grain { display: none !important; }
 @media (max-width: 767px) { .cap-mask { width: calc(100vw - 104px); } .cap-title { font-size: 20px !important; } }
 </style>
 </head>
