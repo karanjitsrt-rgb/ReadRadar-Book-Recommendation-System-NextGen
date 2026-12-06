@@ -324,16 +324,12 @@ def about_page(metrics):
              f"({memory['compression']:.2f}x smaller).")
     st.write("Method: item-based collaborative filtering with cosine nearest neighbours (k = 6). "
              "Books with too few ratings fall back to a popularity ranking.")
-
-
 def main():
     engine, metrics = get_engine()
     st.html("<style>.block-container{padding-top:4rem}</style>")
-    logo = resolve("assets/logo.png")
-    if logo.exists():
-        st.image(str(logo), width=260)
-    else:
-        st.title("ReadRadar")
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.image(str(resolve("assets/icon.png")), width=72)
+        st.title("ReadRadar", width="content")
     st.caption("Book recommendations from reader ratings in the Book-Crossing dataset.")
     page = st.segmented_control("Section", ["Book shelf", "Recommend", "About the model"],
                                 default="Book shelf", label_visibility="collapsed")
