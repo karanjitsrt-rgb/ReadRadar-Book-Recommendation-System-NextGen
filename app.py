@@ -11,7 +11,11 @@ from readradar.config import load_config, resolve
 from readradar.database import connect, fetch_books, log_search
 from readradar.pipeline import load_recommender, run_pipeline
 
-st.set_page_config(page_title="ReadRadar", page_icon="📚", layout="wide")
+st.set_page_config(
+    page_title="ReadRadar",
+    page_icon=str(resolve("assets/icon.png")),
+    layout="wide",
+)
 
 
 @st.cache_resource(show_spinner="Preparing the recommendation model...")
@@ -328,13 +332,14 @@ def main():
     engine, metrics = get_engine()
     st.html("""<style>
 .block-container{padding-top:4rem}
+footer,#MainMenu,[data-testid="stToolbar"]{display:none!important}
 [data-testid="stLayoutWrapper"]:has(> .st-key-brand){position:sticky;top:2.9rem;z-index:100;
  background:#F4F2ED}
 .st-key-brand{padding:.25rem 0}
+.st-key-brand [data-testid="stImage"] img{height:110px;object-fit:contain}
 </style>""")
     with st.container(key="brand", horizontal=True, vertical_alignment="center"):
-        st.image(str(resolve("assets/icon.png")), width=72)
-        st.title("ReadRadar", width="content")
+        st.image(str(resolve("assets/logo.png")), width=440)
     st.caption("Book recommendations from reader ratings in the Book-Crossing dataset.")
     page = st.segmented_control("Section", ["Book shelf", "Recommend", "About the model"],
                                 default="Book shelf", label_visibility="collapsed")
