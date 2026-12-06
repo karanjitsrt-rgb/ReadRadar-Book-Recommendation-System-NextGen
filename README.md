@@ -4,7 +4,7 @@ Book recommendation system using item-based collaborative filtering (cosine KNN 
 sparse matrix), with a Streamlit interface.
 
 The app recommends from the **Book-Crossing** dataset (Ziegler et al., 2005), reduced
-to the active readers and popular books. The Book shelf section shows the 12 most rated books.
+to the active readers and popular books. The Book shelf section shows the 12 most rated books within each decade.
 The synthetic files in `data/raw` (`config.sample.yaml`) are used only by the tests.
 
 ## Run locally (Python 3.11)
