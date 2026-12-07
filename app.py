@@ -11,11 +11,7 @@ from readradar.config import load_config, resolve
 from readradar.database import connect, fetch_books, log_search
 from readradar.pipeline import load_recommender, run_pipeline
 
-st.set_page_config(
-    page_title="ReadRadar",
-    page_icon=str(resolve("assets/icon.png")),
-    layout="wide",
-)
+st.set_page_config(page_title="ReadRadar", page_icon="📚", layout="wide")
 
 
 @st.cache_resource(show_spinner="Preparing the recommendation model...")
@@ -132,7 +128,10 @@ def show_more() -> None:
 
 def toggle_saved(isbn: str) -> None:
     saved = st.session_state.setdefault("saved", [])
-    saved.remove(isbn) if isbn in saved else saved.append(isbn)
+    if isbn in saved:
+        saved.remove(isbn)
+    else:
+        saved.append(isbn)
 
 
 def show_grid(engine, database, items, section: str):
@@ -337,7 +336,8 @@ def main():
 .st-key-brand{padding:.25rem 0}
 </style>""")
     with st.container(key="brand", horizontal=True, vertical_alignment="center"):
-        st.image(str(resolve("assets/logo.png")), width=440)
+        st.image(str(resolve("assets/icon.png")), width=72)
+        st.title("ReadRadar", width="content")
     st.caption("Book recommendations from reader ratings in the Book-Crossing dataset.")
     page = st.segmented_control("Section", ["Book shelf", "Recommend", "About the model"],
                                 default="Book shelf", label_visibility="collapsed")
