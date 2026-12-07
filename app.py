@@ -332,11 +332,9 @@ def main():
     engine, metrics = get_engine()
     st.html("""<style>
 .block-container{padding-top:4rem}
-footer,#MainMenu,[data-testid="stToolbar"]{display:none!important}
 [data-testid="stLayoutWrapper"]:has(> .st-key-brand){position:sticky;top:2.9rem;z-index:100;
  background:#F4F2ED}
 .st-key-brand{padding:.25rem 0}
-.st-key-brand [data-testid="stImage"] img{height:110px;object-fit:contain}
 </style>""")
     with st.container(key="brand", horizontal=True, vertical_alignment="center"):
         st.image(str(resolve("assets/logo.png")), width=440)
