@@ -96,8 +96,7 @@ docker compose exec app python scripts/load\_mongo.py
 
 ## Not included Yet
 
-Login, user profiles, saved books and personal rating history (the dashboard screens
-in the design section of the report) are not implemented.
+Login, user profiles, saved books and personal rating history are future scope and will be implemented.
 
 ## Notes
 
